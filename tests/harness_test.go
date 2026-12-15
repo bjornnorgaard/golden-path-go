@@ -85,7 +85,7 @@ func TestMain(m *testing.M) {
 
 func runSuite(m *testing.M) (int, error) {
 	ctx := context.Background()
-	pg, err := postgres.Run(ctx, "postgres:18-alpine",
+	pg, err := postgres.Run(ctx, "postgres:18.7-alpine",
 		postgres.WithDatabase("golden-path"), postgres.WithUsername("golden-user"), postgres.WithPassword("golden-pass"),
 		testcontainers.WithWaitStrategy(wait.ForLog("database system is ready to accept connections").WithOccurrence(2).WithStartupTimeout(90*time.Second)),
 	)
