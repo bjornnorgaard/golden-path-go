@@ -7,6 +7,7 @@ All configuration is read from environment variables at startup.
 | Variable | Type | Default | Required | Secret | Description |
 | --- | --- | --- | --- | --- | --- |
 | `HTTP_ADDR` | string | `:8080` | no | no | Listen address of the HTTP server. |
+| `HTTP_MAX_BODY_BYTES` | int64 | `1048576` | no | no | Largest HTTP request body accepted, in bytes. Larger requests get 413 before the body is read. |
 | `GRPC_ADDR` | string | — | no | no | Listen address of the gRPC server (plaintext HTTP/2; terminate TLS in front of it). Empty disables gRPC. Same authentication as HTTP: a session cookie sent as 'cookie' metadata. |
 | `LOG_LEVEL` | string | `info` | no | no | Log level: debug, info, warn or error. |
 | `DATABASE_URL` | string | — | yes | yes | PostgreSQL connection string (URL or key/value form). |

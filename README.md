@@ -52,7 +52,7 @@ hand-written), and every REST response in the test suite is validated against th
    internal/transport/grpcapi   (generated stubs in gen/ + thin adapter, own listener via GRPC_ADDR)
 
    internal/app  = composition root: explicit wiring of all of the above, plus middleware:
-   otelhttp → recover → auth (deny by default) → router → [contract validator] → strict handler → adapter
+   otelhttp → recover → body limit → auth (deny by default) → router → [contract validator] → strict handler → adapter
 ```
 
 - **REST, GraphQL and gRPC are thin adapters** over one service layer. Rules (title ≥ 3 non-whitespace
