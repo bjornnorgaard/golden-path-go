@@ -127,7 +127,7 @@ func New(ctx context.Context, cfg config.Config, opts Options) (*App, error) {
 
 	a.routes = r.patterns
 	a.handler = otelhttp.NewHandler(
-		httpx.Recover(log, auth.Middleware(authn, r.mux)),
+		httpx.Recover(log, httpx.LimitBody(cfg.HTTPMaxBodyBytes, auth.Middleware(authn, r.mux))),
 		"http.server",
 		otelhttp.WithFilter(func(req *http.Request) bool { return req.URL.Path != "/healthz" && req.URL.Path != "/readyz" }),
 	)

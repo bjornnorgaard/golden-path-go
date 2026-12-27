@@ -67,6 +67,20 @@ func Recover(log *slog.Logger, next http.Handler) http.Handler {
 	})
 }
 
+// LimitBody rejects requests whose declared body exceeds limit with 413, before reading
+// anything. A body without a declared length is cut off at limit, so it fails to decode.
+func LimitBody(limit int64, next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.ContentLength > limit {
+			w.Header().Set("Connection", "close") // the unread body makes the connection unusable
+			WriteProblem(w, r, http.StatusRequestEntityTooLarge, "Request too large", "The request body is larger than this API accepts.")
+			return
+		}
+		r.Body = http.MaxBytesReader(w, r.Body, limit)
+		next.ServeHTTP(w, r)
+	})
+}
+
 type panicError struct {
 	value any
 	stack []byte

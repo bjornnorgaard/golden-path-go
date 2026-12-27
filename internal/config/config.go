@@ -19,9 +19,10 @@ import (
 // Tags: env = variable name; envDefault = default; doc = description for the
 // generated reference; secret:"true" = never printed or logged.
 type Config struct {
-	HTTPAddr string `env:"HTTP_ADDR" envDefault:":8080" doc:"Listen address of the HTTP server."`
-	GRPCAddr string `env:"GRPC_ADDR" doc:"Listen address of the gRPC server (plaintext HTTP/2; terminate TLS in front of it). Empty disables gRPC. Same authentication as HTTP: a session cookie sent as 'cookie' metadata."`
-	LogLevel string `env:"LOG_LEVEL" envDefault:"info" doc:"Log level: debug, info, warn or error."`
+	HTTPAddr         string `env:"HTTP_ADDR" envDefault:":8080" doc:"Listen address of the HTTP server."`
+	HTTPMaxBodyBytes int64  `env:"HTTP_MAX_BODY_BYTES" envDefault:"1048576" doc:"Largest HTTP request body accepted, in bytes. Larger requests get 413 before the body is read."`
+	GRPCAddr         string `env:"GRPC_ADDR" doc:"Listen address of the gRPC server (plaintext HTTP/2; terminate TLS in front of it). Empty disables gRPC. Same authentication as HTTP: a session cookie sent as 'cookie' metadata."`
+	LogLevel         string `env:"LOG_LEVEL" envDefault:"info" doc:"Log level: debug, info, warn or error."`
 
 	DatabaseURL            string `env:"DATABASE_URL,required" secret:"true" doc:"PostgreSQL connection string (URL or key/value form)."`
 	DatabaseMigrateOnStart bool   `env:"DATABASE_MIGRATE_ON_START" envDefault:"false" doc:"Apply pending migrations before serving. Guarded by a Postgres advisory lock, so concurrent instances are safe. Prefer the separate 'migrate' command where the platform allows it."`
@@ -67,6 +68,9 @@ func (c Config) validate() error {
 	var errs []error
 	if len(c.AuthSessionSecret) < 32 {
 		errs = append(errs, errors.New("AUTH_SESSION_SECRET must be at least 32 bytes"))
+	}
+	if c.HTTPMaxBodyBytes < 1 {
+		errs = append(errs, errors.New("HTTP_MAX_BODY_BYTES must be >= 1"))
 	}
 	if c.PagingDefaultPageSize < 1 || c.PagingMaxPageSize < c.PagingDefaultPageSize {
 		errs = append(errs, errors.New("PAGING_DEFAULT_PAGE_SIZE must be >= 1 and <= PAGING_MAX_PAGE_SIZE"))
