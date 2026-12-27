@@ -2,6 +2,8 @@ package tests
 
 import (
 	"context"
+	"errors"
+	"io"
 	"net"
 	"slices"
 	"sort"
@@ -330,7 +332,8 @@ func TestGRPC_Reflection_FollowsDocsEnabled(t *testing.T) {
 		if err != nil {
 			return nil, err
 		}
-		if err := stream.Send(&grpc_reflection_v1.ServerReflectionRequest{MessageRequest: &grpc_reflection_v1.ServerReflectionRequest_ListServices{}}); err != nil {
+		// EOF means the server already ended the stream; Recv returns the actual status.
+		if err := stream.Send(&grpc_reflection_v1.ServerReflectionRequest{MessageRequest: &grpc_reflection_v1.ServerReflectionRequest_ListServices{}}); err != nil && !errors.Is(err, io.EOF) {
 			return nil, err
 		}
 		resp, err := stream.Recv()
