@@ -27,6 +27,7 @@ type GoogleConfig struct {
 	ClientID     string
 	ClientSecret string
 	BaseURL      string // externally visible base URL, for the redirect URI
+	IssuerURL    string // OIDC issuer; empty means Google (tests use a local one)
 }
 
 // LoginHandlers serves /login, /logout, /access-denied and the OAuth callback.
@@ -64,7 +65,11 @@ func (h *LoginHandlers) init(ctx context.Context) error {
 	if h.oauthCfg != nil {
 		return nil
 	}
-	provider, err := oidc.NewProvider(ctx, "https://accounts.google.com")
+	issuer := h.google.IssuerURL
+	if issuer == "" {
+		issuer = "https://accounts.google.com"
+	}
+	provider, err := oidc.NewProvider(ctx, issuer)
 	if err != nil {
 		return err
 	}
@@ -88,10 +93,12 @@ func (h *LoginHandlers) login(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "sign-in is temporarily unavailable", http.StatusBadGateway)
 		return
 	}
-	state := randomToken()
-	http.SetCookie(w, &http.Cookie{Name: "gp_oauth_state", Value: state + "|" + safeReturnURL(r.URL.Query().Get("returnUrl")), //nolint:gosec // Secure follows the AUTH_PUBLIC_BASE_URL scheme so plain-http local development works
+	// state binds the callback to this browser, nonce binds the ID token to this
+	// sign-in, and the PKCE verifier makes an intercepted code useless on its own.
+	state, nonce, verifier := randomToken(), randomToken(), oauth2.GenerateVerifier()
+	http.SetCookie(w, &http.Cookie{Name: "gp_oauth_state", Value: strings.Join([]string{state, nonce, verifier, safeReturnURL(r.URL.Query().Get("returnUrl"))}, "|"), //nolint:gosec // Secure follows the AUTH_PUBLIC_BASE_URL scheme so plain-http local development works
 		Path: "/auth/callback/google", HttpOnly: true, Secure: h.sessions.secure, SameSite: http.SameSiteLaxMode, MaxAge: 600})
-	http.Redirect(w, r, h.oauthCfg.AuthCodeURL(state), http.StatusFound)
+	http.Redirect(w, r, h.oauthCfg.AuthCodeURL(state, oidc.Nonce(nonce), oauth2.S256ChallengeOption(verifier)), http.StatusFound)
 }
 
 func (h *LoginHandlers) callback(w http.ResponseWriter, r *http.Request) {
@@ -104,16 +111,17 @@ func (h *LoginHandlers) callback(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/access-denied", http.StatusFound)
 		return
 	}
-	state, returnURL, _ := strings.Cut(c.Value, "|")
-	if state == "" || state != r.URL.Query().Get("state") {
+	parts := strings.SplitN(c.Value, "|", 4)
+	if len(parts) != 4 || parts[0] == "" || parts[1] == "" || parts[2] == "" || parts[0] != r.URL.Query().Get("state") {
 		http.Redirect(w, r, "/access-denied", http.StatusFound)
 		return
 	}
+	nonce, verifier, returnURL := parts[1], parts[2], parts[3]
 	if err := h.init(r.Context()); err != nil {
 		http.Error(w, "sign-in is temporarily unavailable", http.StatusBadGateway)
 		return
 	}
-	principal, err := h.exchange(r.Context(), r.URL.Query().Get("code"))
+	principal, err := h.exchange(r.Context(), r.URL.Query().Get("code"), nonce, verifier)
 	if err != nil {
 		h.log.WarnContext(r.Context(), "google sign-in rejected", "error", err)
 		http.Redirect(w, r, "/access-denied", http.StatusFound)
@@ -124,10 +132,10 @@ func (h *LoginHandlers) callback(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, safeReturnURL(returnURL), http.StatusFound) //nolint:gosec // safeReturnURL only allows local paths
 }
 
-func (h *LoginHandlers) exchange(ctx context.Context, code string) (Principal, error) {
+func (h *LoginHandlers) exchange(ctx context.Context, code, nonce, verifier string) (Principal, error) {
 	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
-	tok, err := h.oauthCfg.Exchange(ctx, code)
+	tok, err := h.oauthCfg.Exchange(ctx, code, oauth2.VerifierOption(verifier))
 	if err != nil {
 		return Principal{}, err
 	}
@@ -135,6 +143,9 @@ func (h *LoginHandlers) exchange(ctx context.Context, code string) (Principal, e
 	idToken, err := h.verifier.Verify(ctx, raw)
 	if err != nil {
 		return Principal{}, err
+	}
+	if idToken.Nonce != nonce {
+		return Principal{}, errors.New("id token nonce does not match this sign-in")
 	}
 	var claims struct {
 		Email         string `json:"email"`
