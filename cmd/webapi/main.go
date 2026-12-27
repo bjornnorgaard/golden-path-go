@@ -46,7 +46,6 @@ func run(ctx context.Context, cmd string) error {
 	if err != nil {
 		return err
 	}
-	log := telemetry.NewLogger(os.Stdout, cfg.LogLevel)
 
 	shutdownTelemetry, err := telemetry.Setup(ctx, cfg.TelemetryCollectorEndpoint, cfg.TelemetryServiceName)
 	if err != nil {
@@ -57,6 +56,8 @@ func run(ctx context.Context, cmd string) error {
 		defer cancel()
 		_ = shutdownTelemetry(flushCtx)
 	}()
+	// After Setup, so records also go to the OTLP log exporter.
+	log := telemetry.NewLogger(os.Stdout, cfg.LogLevel)
 
 	switch cmd {
 	case "serve":

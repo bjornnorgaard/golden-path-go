@@ -107,7 +107,8 @@ Tools (`oapi-codegen`, `gqlgen`, `sqlc`, `goose`, `buf`, `protoc-gen-go`, `proto
 
 ## Runtime diagnostics
 
-- Logs are JSON on stdout (`log/slog`) and include `trace_id` when a span is active. Problem responses
+- Logs are JSON on stdout (`log/slog`) and include `trace_id` when a span is active. They are also exported over
+  OTLP when `TELEMETRY_COLLECTOR_ENDPOINT` is set; on Mimir only OTLP logs are searchable. Problem responses
   carry `traceId`.
 - Locally, `docker compose up -d` runs the OTel collector and Aspire dashboard (http://localhost:18888);
   `make run` exports to it. From a terminal: `aspire otel logs|traces|spans --dashboard-url

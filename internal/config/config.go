@@ -26,7 +26,7 @@ type Config struct {
 	DatabaseURL            string `env:"DATABASE_URL,required" secret:"true" doc:"PostgreSQL connection string (URL or key/value form)."`
 	DatabaseMigrateOnStart bool   `env:"DATABASE_MIGRATE_ON_START" envDefault:"false" doc:"Apply pending migrations before serving. Guarded by a Postgres advisory lock, so concurrent instances are safe. Prefer the separate 'migrate' command where the platform allows it."`
 
-	TelemetryCollectorEndpoint string `env:"TELEMETRY_COLLECTOR_ENDPOINT" doc:"OTLP/gRPC collector endpoint (host:port). Empty disables trace and metric export."`
+	TelemetryCollectorEndpoint string `env:"TELEMETRY_COLLECTOR_ENDPOINT" doc:"OTLP/gRPC collector endpoint: a URL (http://host:port) or a bare host:port, which is plaintext. Empty disables trace, metric and log export."`
 	TelemetryServiceName       string `env:"TELEMETRY_SERVICE_NAME" envDefault:"golden-path-go" doc:"service.name resource attribute."`
 
 	PagingDefaultPageSize int32 `env:"PAGING_DEFAULT_PAGE_SIZE" envDefault:"20" doc:"Page size used when a list request omits limit."`
