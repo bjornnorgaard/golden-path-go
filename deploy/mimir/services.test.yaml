@@ -9,7 +9,7 @@ dependencies:
   telemetry:
     consumers:
       webapi:
-        endpointEnv: TELEMETRY_COLLECTOR_ENDPOINT   # operator injects the collector endpoint (host:port, OTLP/gRPC)
+        endpointEnv: TELEMETRY_COLLECTOR_ENDPOINT   # operator injects the collector endpoint (URL, OTLP/gRPC)
 
 services:
   webapi:

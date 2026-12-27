@@ -12,7 +12,7 @@ All configuration is read from environment variables at startup.
 | `LOG_LEVEL` | string | `info` | no | no | Log level: debug, info, warn or error. |
 | `DATABASE_URL` | string | — | yes | yes | PostgreSQL connection string (URL or key/value form). |
 | `DATABASE_MIGRATE_ON_START` | bool | `false` | no | no | Apply pending migrations before serving. Guarded by a Postgres advisory lock, so concurrent instances are safe. Prefer the separate 'migrate' command where the platform allows it. |
-| `TELEMETRY_COLLECTOR_ENDPOINT` | string | — | no | no | OTLP/gRPC collector endpoint (host:port). Empty disables trace and metric export. |
+| `TELEMETRY_COLLECTOR_ENDPOINT` | string | — | no | no | OTLP/gRPC collector endpoint: a URL (http://host:port) or a bare host:port, which is plaintext. Empty disables trace, metric and log export. |
 | `TELEMETRY_SERVICE_NAME` | string | `golden-path-go` | no | no | service.name resource attribute. |
 | `PAGING_DEFAULT_PAGE_SIZE` | int32 | `20` | no | no | Page size used when a list request omits limit. |
 | `PAGING_MAX_PAGE_SIZE` | int32 | `100` | no | no | Largest page size ever returned; larger limits are clamped. |
